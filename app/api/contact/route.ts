@@ -1,6 +1,6 @@
 import { getAllowedOrigins, getMailConfig, getRateLimitConfig } from "@/lib/contact/config";
 import { corsHeaders, getAllowedOrigin, preflightHeaders } from "@/lib/contact/cors";
-import { resolveSource } from "@/lib/contact/forms";
+import { MAIN_SOURCE, resolveSource } from "@/lib/contact/forms";
 import { log, redact } from "@/lib/contact/log";
 import { checkRateLimit, getClientIp } from "@/lib/contact/rate-limit";
 import { CLICK_ID_FIELDS, HONEYPOT_FIELD, validateSubmission } from "@/lib/contact/schema";
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
     const source = resolveSource(origin, body.source);
     if (!source) {
       return fail(422, "validation_failed", "Some fields need attention.", headers, {
-        source: "Source must be ag1, ag2, ag3 or ag4.",
+        source: "Source must be ag1, ag2, ag3, ag4 or main.",
       });
     }
 
@@ -111,7 +111,11 @@ export async function POST(request: Request) {
       return fail(422, "validation_failed", "Some fields need attention.", headers, result.fields);
     }
 
-    const droppedIds = CLICK_ID_FIELDS.filter((field) => body[field] && !result.data[field]);
+    const { lead } = result;
+    const droppedIds =
+      lead.source === MAIN_SOURCE
+        ? [] // That form has no click ID fields.
+        : CLICK_ID_FIELDS.filter((field) => body[field] && !lead.submission[field]);
     if (droppedIds.length > 0) {
       log("warn", "contact.click_id_dropped", { submissionId, source, fields: droppedIds });
     }
@@ -126,7 +130,7 @@ export async function POST(request: Request) {
     }
 
     const sent = await sendLead(
-      { submissionId, source, submission: result.data, receivedAt: new Date() },
+      { ...lead, submissionId, receivedAt: new Date() },
       mail.config,
     );
     if (!sent) {

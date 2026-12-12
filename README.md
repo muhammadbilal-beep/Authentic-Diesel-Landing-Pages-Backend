@@ -1,6 +1,6 @@
 # Authentic Diesel backend
 
-One endpoint, `POST /api/contact`. It takes the quote form from all four landing pages and emails each lead to `FIRST_EMAIL` and `SECOND_EMAIL` through [Resend](https://resend.com).
+One endpoint, `POST /api/contact`. It takes the quote form from all four landing pages and the request form from the main website, and emails each lead to `FIRST_EMAIL` and `SECOND_EMAIL` through [Resend](https://resend.com).
 
 ```bash
 bun install
@@ -18,7 +18,9 @@ Each address gets its own email, so one failing doesn't block the other. The req
 
 ## Payload
 
-Send JSON with `Content-Type: application/json`.
+Send JSON with `Content-Type: application/json`. The landing pages (`ag1` to `ag4`) and the main website have different fields.
+
+### Landing pages
 
 | Field | Pages | Required | Rules |
 |---|---|---|---|
@@ -32,14 +34,34 @@ Send JSON with `Content-Type: application/json`.
 | `service` | all | yes | one of that page's options |
 | `message` | all | no | up to 3000 characters |
 | `gclid`, `gbraid`, `wbraid` | all | no | Google Ads click IDs: letters, digits, `_`, `-` and `.`, up to 512 characters. Anything else is dropped with a `contact.click_id_dropped` warning in the log; it never blocks the lead |
-| `source` | all | on localhost | `ag1`, `ag2`, `ag3` or `ag4` |
+| `source` | all | on localhost | `ag1`, `ag2`, `ag3` or `ag4` (`main` for the main website's form) |
 | `website` | all | leave empty | honeypot: if it's filled in, nothing is sent |
+
+### Main website
+
+Used for requests from `https://authenticdieselservice.com` and `https://www.authenticdieselservice.com`.
+
+| Field | Required | Rules |
+|---|---|---|
+| `name` | yes | up to 120 characters |
+| `phone` | yes | 10 to 15 digits; punctuation and an extension are fine |
+| `email` | yes | a valid address; becomes the email's reply-to |
+| `vehicle` | yes | up to 160 characters |
+| `ymm` | no | year / make / model, up to 160 characters |
+| `service` | yes | one of the form's options |
+| `description` | no | up to 3000 characters |
+| `date` | no | preferred date, `YYYY-MM-DD` |
+| `contact` | yes | `Phone`, `Text` or `Email` |
+| `source` | on localhost | `main` |
+| `website` | leave empty | honeypot |
+
+### Both
 
 Optional fields can be missing, `null` or `""`. Extra fields are ignored.
 
-On a landing page's own domain, the `Origin` header decides which page a lead came from and `source` is ignored. `source` is only used for other allowed origins, such as localhost.
+On a site's own domain, the `Origin` header decides which form a lead came from and `source` is ignored. `source` is only used for other allowed origins, such as localhost.
 
-The option lists live in `lib/contact/forms.ts` and must match the landing pages' `<option>` text exactly. When an option changes on a page, change it there too: `tests/forms-in-sync.test.ts` compares the two.
+The option lists live in `lib/contact/forms.ts` and must match the sites' option text exactly. When an option changes on a page, change it there too: `tests/forms-in-sync.test.ts` compares the two.
 
 ## Responses
 

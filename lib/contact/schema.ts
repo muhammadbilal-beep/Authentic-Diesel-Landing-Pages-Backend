@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { FORMS, type FormDefinition, type SourceId } from "./forms";
+import {
+  FORMS,
+  MAIN_FORM,
+  MAIN_SOURCE,
+  type FormDefinition,
+  type LeadSource,
+  type SourceId,
+} from "./forms";
 
 /** Hidden field that people never see. Anything in it means a bot. */
 export const HONEYPOT_FIELD = "website";
@@ -21,6 +28,27 @@ export interface ContactSubmission {
   gbraid?: string;
   wbraid?: string;
 }
+
+/** The main website's form has its own fields. */
+export interface MainSiteSubmission {
+  name: string;
+  phone: string;
+  email: string;
+  vehicle: string;
+  /** Year / make / model. */
+  ymm?: string;
+  service: string;
+  description?: string;
+  /** Preferred date, as YYYY-MM-DD. */
+  date?: string;
+  /** Preferred contact method. */
+  contact: string;
+}
+
+/** A valid submission, paired with the form it belongs to. */
+export type LeadContent =
+  | { source: SourceId; submission: ContactSubmission }
+  | { source: typeof MAIN_SOURCE; submission: MainSiteSubmission };
 
 // Control characters, and the invisible marks that reorder displayed text.
 const UNSAFE_CHARS = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g;
@@ -133,17 +161,41 @@ const SCHEMAS = {
   ag4: buildSchema(FORMS.ag4),
 } satisfies Record<SourceId, unknown>;
 
+const MAIN_SCHEMA = z.object({
+  name: requiredText("Name", 120),
+  phone,
+  email: requiredText("Email", 254).pipe(z.email("Enter a valid email address.")),
+  vehicle: requiredText("Vehicle / equipment", 160),
+  ymm: optionalText("Year / make / model", 160),
+  service: choice("Service", MAIN_FORM.services),
+  description: optionalText("Description", 3000, cleanMultiLine),
+  date: optionalText("Preferred date", 10).pipe(
+    z.iso.date("Enter a valid preferred date.").optional(),
+  ),
+  contact: choice("Preferred contact method", MAIN_FORM.contactMethods),
+});
+
 export type ValidationResult =
-  | { ok: true; data: ContactSubmission }
+  | { ok: true; lead: LeadContent }
   | { ok: false; fields: Record<string, string> };
 
-export function validateSubmission(source: SourceId, body: unknown): ValidationResult {
-  const result = SCHEMAS[source].safeParse(body);
-  if (result.success) return { ok: true, data: result.data };
-
+function fieldMessages(error: z.ZodError): Record<string, string> {
   const fields: Record<string, string> = {};
-  for (const issue of result.error.issues) {
+  for (const issue of error.issues) {
     fields[String(issue.path[0])] ??= issue.message;
   }
-  return { ok: false, fields };
+  return fields;
+}
+
+export function validateSubmission(source: LeadSource, body: unknown): ValidationResult {
+  if (source === MAIN_SOURCE) {
+    const result = MAIN_SCHEMA.safeParse(body);
+    return result.success
+      ? { ok: true, lead: { source, submission: result.data } }
+      : { ok: false, fields: fieldMessages(result.error) };
+  }
+  const result = SCHEMAS[source].safeParse(body);
+  return result.success
+    ? { ok: true, lead: { source, submission: result.data } }
+    : { ok: false, fields: fieldMessages(result.error) };
 }

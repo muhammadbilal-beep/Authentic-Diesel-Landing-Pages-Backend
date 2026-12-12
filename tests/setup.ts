@@ -11,6 +11,8 @@ export const TEST_ENV = {
   SECOND_EMAIL: "second@example.com",
   ALLOWED_ORIGINS: [
     "http://localhost:3000",
+    "https://authenticdieselservice.com",
+    "https://www.authenticdieselservice.com",
     "https://dieselrepair.authenticdieselservice.com",
     "https://dieseltrucks.authenticdieselservice.com",
     "https://fuelandturbo.authenticdieselservice.com",

@@ -1,21 +1,20 @@
 import { render } from "react-email";
 import { Resend } from "resend";
 import { ContactLead } from "@/emails/contact-lead";
+import { MainSiteLead } from "@/emails/main-site-lead";
 import type { MailConfig, Recipient } from "./config";
-import { FORMS, type SourceId } from "./forms";
+import { FORMS, MAIN_FORM, MAIN_SOURCE } from "./forms";
 import { log, redact } from "./log";
-import type { ContactSubmission } from "./schema";
+import type { LeadContent } from "./schema";
 
 const MAX_ATTEMPTS = 2;
 const RETRY_DELAY_MS = 500;
 const ATTEMPT_TIMEOUT_MS = 8000;
 
-export interface Lead {
+export type Lead = LeadContent & {
   submissionId: string;
-  source: SourceId;
-  submission: ContactSubmission;
   receivedAt: Date;
-}
+};
 
 interface LeadEmail {
   subject: string;
@@ -23,13 +22,27 @@ interface LeadEmail {
   text: string;
 }
 
-export async function renderLeadEmail({
-  submissionId,
-  source,
-  submission,
-  receivedAt,
-}: Lead): Promise<LeadEmail> {
-  const form = FORMS[source];
+/** Picks the template and the subject for the form the lead came from. */
+function composeLeadEmail(lead: Lead) {
+  const { submissionId, receivedAt } = lead;
+  if (lead.source === MAIN_SOURCE) {
+    const { submission } = lead;
+    return {
+      subject: `New lead: ${submission.name} - ${submission.service} (${MAIN_FORM.name})`,
+      email: (
+        <MainSiteLead
+          domain={MAIN_FORM.domains[0]}
+          submission={submission}
+          submissionId={submissionId}
+          receivedAt={receivedAt}
+        />
+      ),
+    };
+  }
+
+  const { submission } = lead;
+  const form = FORMS[lead.source];
+  const name = `${submission.first_name} ${submission.last_name}`;
   const email = (
     <ContactLead
       adGroup={form.adGroup}
@@ -41,9 +54,13 @@ export async function renderLeadEmail({
       receivedAt={receivedAt}
     />
   );
+  return { subject: `New lead: ${name} - ${submission.service} (${form.adGroup})`, email };
+}
+
+export async function renderLeadEmail(lead: Lead): Promise<LeadEmail> {
+  const { subject, email } = composeLeadEmail(lead);
   const [html, text] = await Promise.all([render(email), render(email, { plainText: true })]);
-  const name = `${submission.first_name} ${submission.last_name}`;
-  return { subject: `New lead: ${name} - ${submission.service} (${form.adGroup})`, html, text };
+  return { subject, html, text };
 }
 
 async function sendToRecipient(

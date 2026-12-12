@@ -74,6 +74,85 @@ describe("submissions", () => {
   });
 });
 
+describe("main website", () => {
+  const ORIGINS = ["https://authenticdieselservice.com", "https://www.authenticdieselservice.com"];
+  const request = {
+    name: "Jordan Sample",
+    phone: "850-555-0100",
+    email: "jordan@example.net",
+    vehicle: "Box truck",
+    ymm: "2017 Ford F-250 6.7L",
+    service: "Electrical Diagnostics & Repair",
+    description: "Won't start.\nStarted last week.",
+    date: "2026-01-20",
+    contact: "Text",
+    website: "",
+    source: "main",
+  };
+
+  test.each(ORIGINS)("%s: preflight passes and the request is emailed", async (origin) => {
+    const preflight = await OPTIONS(
+      new Request(URL_, { method: "OPTIONS", headers: { Origin: origin } }),
+    );
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-origin")).toBe(origin);
+
+    const response = await post({ ...request, source: "ag1" }, { origin });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("access-control-allow-origin")).toBe(origin);
+    expect(recipients()).toEqual([[FIRST], [SECOND]]);
+
+    const { payload } = resendCalls[0];
+    expect(payload.reply_to).toBe("jordan@example.net");
+    expect(payload.subject).toBe(
+      "New lead: Jordan Sample - Electrical Diagnostics & Repair (Main Website)",
+    );
+    for (const value of [
+      request.phone,
+      request.vehicle,
+      request.ymm,
+      "Won't start.",
+      "Tuesday, January 20, 2026",
+      "Text",
+    ]) {
+      expect(payload.text).toContain(value);
+    }
+  });
+
+  test("optional fields can be blank", async () => {
+    const blank = { ...request, ymm: "", description: "", date: "" };
+    expect((await post(blank, { origin: ORIGINS[0] })).status).toBe(200);
+  });
+
+  test("localhost can use source main", async () => {
+    expect((await post(request, { origin: "http://localhost:3000" })).status).toBe(200);
+  });
+
+  test("lists every missing required field", async () => {
+    const errors = await fieldErrors(await post({}, { origin: ORIGINS[0] }));
+    expect(Object.keys(errors).sort()).toEqual([
+      "contact",
+      "email",
+      "name",
+      "phone",
+      "service",
+      "vehicle",
+    ]);
+  });
+
+  test.each([
+    ["email", "nope"],
+    ["phone", "555-0100"],
+    ["service", "Turbo"],
+    ["date", "2026-02-31"],
+    ["contact", "Fax"],
+  ])("rejects %s = %p", async (field, value) => {
+    const response = await post({ ...request, [field]: value }, { origin: ORIGINS[0] });
+    expect(Object.keys(await fieldErrors(response))).toEqual([field]);
+    expect(resendCalls).toHaveLength(0);
+  });
+});
+
 describe("source", () => {
   test("fields from another page's form are ignored", async () => {
     const response = await post({ ...valid.ag1, engine: "Other diesel", truck_type: 5, extra: 1 });

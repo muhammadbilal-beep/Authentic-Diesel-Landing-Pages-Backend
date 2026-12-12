@@ -94,18 +94,45 @@ export const FORMS: Record<SourceId, FormDefinition> = {
   },
 };
 
+/** The main website's request form (src/lib/request-form.ts in that project). */
+export const MAIN_SOURCE = "main";
+export type LeadSource = SourceId | typeof MAIN_SOURCE;
+
+export const MAIN_FORM = {
+  name: "Main Website",
+  domains: ["authenticdieselservice.com", "www.authenticdieselservice.com"],
+  services: [
+    "Light-Duty Diesel Repair",
+    "Medium-Duty Diesel Repair",
+    "Heavy-Duty Diesel Repair",
+    "Diesel Diagnostics",
+    "Electrical Diagnostics & Repair",
+    "DPF System Services",
+    "Forced Regeneration",
+    "Emissions System (DEF / SCR / EGR)",
+    "Transmission Services",
+    "Preventive Maintenance",
+    "Oil & Filter Services",
+    "Fleet Maintenance",
+    "Mobile Diesel Service",
+    "Breakdown & Emergency Service",
+    "Other",
+  ],
+  contactMethods: ["Phone", "Text", "Email"],
+} as const;
+
 function isSourceId(value: unknown): value is SourceId {
   return SOURCE_IDS.includes(value as SourceId);
 }
 
 /**
- * Works out which landing page a submission came from. A landing page's own
- * domain always wins, because the browser sets Origin and the page can't fake
- * it. The `source` field decides for shared origins such as localhost.
+ * Works out which site a submission came from. A site's own domain always
+ * wins, because the browser sets Origin and the page can't fake it. The `source` field decides for shared origins such as localhost.
  */
-export function resolveSource(origin: string, claimed: unknown): SourceId | null {
+export function resolveSource(origin: string, claimed: unknown): LeadSource | null {
   const { hostname } = new URL(origin);
+  if (MAIN_FORM.domains.some((domain) => domain === hostname)) return MAIN_SOURCE;
   const byDomain = SOURCE_IDS.find((id) => FORMS[id].domain === hostname);
   if (byDomain) return byDomain;
-  return isSourceId(claimed) ? claimed : null;
+  return claimed === MAIN_SOURCE || isSourceId(claimed) ? claimed : null;
 }

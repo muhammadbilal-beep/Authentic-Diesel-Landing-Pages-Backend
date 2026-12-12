@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FORMS, SOURCE_IDS } from "@/lib/contact/forms";
+import { FORMS, MAIN_FORM, SOURCE_IDS } from "@/lib/contact/forms";
 
 const FOLDERS = {
   ag1: "ag1-diesel-repair",
@@ -19,6 +19,26 @@ function optionsOf(form: string, name: string): string[] | undefined {
     match[1].replaceAll("&amp;", "&"),
   );
 }
+
+describe("backend options match the main website", () => {
+  const component = join(
+    import.meta.dir,
+    "../../authentic-diesel-main-website/src/components/RequestServiceForm.tsx",
+  );
+
+  test.skipIf(!existsSync(component))("main", () => {
+    const form = readFileSync(component, "utf8");
+    const listOf = (name: string) =>
+      [...form.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\]`))![1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(listOf("SERVICE_OPTIONS")).toEqual([...MAIN_FORM.services]);
+    expect(listOf("CONTACT_METHODS")).toEqual([...MAIN_FORM.contactMethods]);
+
+    const names = [...form.matchAll(/<(?:input|select|textarea)\b[^>]*?\sname="(\w+)"/g)].map((m) => m[1]);
+    expect(names.sort()).toEqual(
+      ["name", "phone", "email", "vehicle", "ymm", "service", "description", "date", "contact", "website"].sort(),
+    );
+  });
+});
 
 describe("backend options match the landing pages", () => {
   for (const source of SOURCE_IDS) {
