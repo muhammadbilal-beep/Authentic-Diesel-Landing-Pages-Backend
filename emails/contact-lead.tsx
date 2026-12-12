@@ -390,7 +390,7 @@ export function ContactLead({
 
 ContactLead.PreviewProps = {
   adGroup: "Truck Brands",
-  domain: "dieseltrucks.authenticdiesel.com",
+  domain: "dieseltrucks.authenticdieselservice.com",
   hasEngine: true,
   hasTruckType: false,
   submission: {

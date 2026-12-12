@@ -32,7 +32,7 @@ export interface FormDefinition {
 export const FORMS: Record<SourceId, FormDefinition> = {
   ag1: {
     adGroup: "Diesel Repair",
-    domain: "dieselrepair.authenticdiesel.com",
+    domain: "dieselrepair.authenticdieselservice.com",
     services: [
       "Diesel Engine Repair",
       "Diesel Diagnostics / Check Engine Light",
@@ -47,7 +47,7 @@ export const FORMS: Record<SourceId, FormDefinition> = {
   },
   ag2: {
     adGroup: "Truck Brands",
-    domain: "dieseltrucks.authenticdiesel.com",
+    domain: "dieseltrucks.authenticdieselservice.com",
     engines: ENGINES,
     services: [
       "Engine Repair / Head Gasket",
@@ -62,7 +62,7 @@ export const FORMS: Record<SourceId, FormDefinition> = {
   },
   ag3: {
     adGroup: "Fuel & Turbo",
-    domain: "fuelandturbo.authenticdiesel.com",
+    domain: "fuelandturbo.authenticdieselservice.com",
     engines: ENGINES,
     services: [
       "Injectors",
@@ -77,7 +77,7 @@ export const FORMS: Record<SourceId, FormDefinition> = {
   },
   ag4: {
     adGroup: "Semi & Fleet",
-    domain: "fleet.authenticdiesel.com",
+    domain: "fleet.authenticdieselservice.com",
     truckTypes: TRUCK_TYPES,
     services: [
       "Engine Repair",

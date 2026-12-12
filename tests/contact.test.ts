@@ -83,7 +83,7 @@ describe("source", () => {
 
   test("the page's domain beats a wrong source field", async () => {
     await post({ ...valid.ag4, source: "ag1" }, { origin: originOf("ag4") });
-    expect(resendCalls[0].payload.html).toContain("fleet.authenticdiesel.com");
+    expect(resendCalls[0].payload.html).toContain("fleet.authenticdieselservice.com");
   });
 
   test("localhost uses the source field", async () => {
@@ -92,7 +92,7 @@ describe("source", () => {
       { origin: "http://localhost:3000" },
     );
     expect(response.status).toBe(200);
-    expect(resendCalls[0].payload.html).toContain("fuelandturbo.authenticdiesel.com");
+    expect(resendCalls[0].payload.html).toContain("fuelandturbo.authenticdieselservice.com");
   });
 
   test.each([undefined, "ag9", "toString", 1])("localhost rejects source %p", async (source) => {
@@ -170,9 +170,9 @@ describe("CORS", () => {
 
   test.each([
     "https://evil.example",
-    "https://www.authenticdiesel.com",
-    "http://fleet.authenticdiesel.com",
-    "https://fleet.authenticdiesel.com.evil.example",
+    "https://repair.authenticdieselservice.com",
+    "http://fleet.authenticdieselservice.com",
+    "https://fleet.authenticdieselservice.com.evil.example",
     "http://localhost:9999",
     "null",
     undefined,
@@ -272,7 +272,7 @@ describe("email content", () => {
     await post(valid.ag3, { origin: originOf("ag3") });
     const { html } = resendCalls[0].payload;
     expect(html).toContain("Fuel &amp; Turbo");
-    expect(html).toContain("fuelandturbo.authenticdiesel.com");
+    expect(html).toContain("fuelandturbo.authenticdieselservice.com");
     expect(html).toMatch(/\d{1,2}:\d{2}:\d{2}\s[AP]M C[SD]T/);
   });
 });
